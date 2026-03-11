@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="魂のカウンセリング">
+<title>魂のカウンセリング</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#040010;min-height:100vh;font-family:'Georgia',serif;color:#e8d5ff;overflow-x:hidden;}
+@keyframes twinkle{0%,100%{opacity:0.1}50%{opacity:0.9}}
+@keyframes float{0%{transform:translateY(0) scale(1);opacity:0.8}100%{transform:translateY(-100px) scale(0);opacity:0}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes shimmer{0%{background-position:200% center}100%{background-position:-200% center}}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:0.8}50%{transform:scale(1.08);opacity:1}}
+@keyframes breathIn{0%{transform:scale(0.75);opacity:0.4}100%{transform:scale(1.25);opacity:1}}
+@keyframes breathOut{0%{transform:scale(1.25);opacity:1}100%{transform:scale(0.75);opacity:0.4}}
+@keyframes rotate{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes glow{0%,100%{box-shadow:0 0 20px rgba(196,79,217,0.3)}50%{box-shadow:0 0 60px rgba(196,79,217,0.9)}}
+@keyframes typewriter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-thumb{background:rgba(196,79,217,0.3);border-radius:2px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useCallback}=React;
+
+const QUESTIONS=[
+  {
+    id:1,
+    text:"今、あなたの心はどんな状態ですか？",
+    options:[
+      {label:"😔 重くて疲れている",value:"tired",color:"#78909C",next:2},
+      {label:"😰 不安や恐れがある",value:"anxious",color:"#FF7043",next:3},
+      {label:"😢 悲しみや孤独を感じる",value:"sad",color:"#42A5F5",next:4},
+      {label:"😤 怒りやイライラがある",value:"angry",color:"#EF5350",next:5},
+      {label:"😐 何も感じない・空虚",value:"empty",color:"#9575CD",next:6},
+      {label:"✨ 成長・変化を求めている",value:"growth",color:"#66BB6A",next:7},
+    ]
+  },
+  {
+    id:2,
+    text:"疲れの根っこにあるものは何だと思いますか？",
+    options:[
+      {label:"💼 仕事・責任のプレッシャー",value:"work",color:"#78909C",next:"result"},
+      {label:"👥 人間関係の消耗",value:"relation",color:"#AB47BC",next:"result"},
+      {label:"🌀 長年の心の重荷",value:"burden",color:"#5C6BC0",next:"result"},
+      {label:"🔍 自分自身への不満",value:"self",color:"#26A69A",next:"result"},
+    ]
+  },
+  {
+    id:3,
+    text:"その不安は、どこから来ていると感じますか？",
+    options:[
+      {label:"🔮 未来への恐れ",value:"future",color:"#FF7043",next:"result"},
+      {label:"💔 過去のトラウマ",value:"trauma",color:"#EC407A",next:"result"},
+      {label:"🪞 自己否定・自信のなさ",value:"selfdenial",color:"#7E57C2",next:"result"},
+      {label:"🌊 正体不明の漠然とした不安",value:"vague",color:"#29B6F6",next:"result"},
+    ]
+  },
+  {
+    id:4,
+    text:"その悲しみに、名前をつけるとしたら？",
+    options:[
+      {label:"💔 愛されたかった",value:"love",color:"#EC407A",next:"result"},
+      {label:"🌿 認められたかった",value:"recognition",color:"#66BB6A",next:"result"},
+      {label:"🕊️ 理解されたかった",value:"understand",color:"#42A5F5",next:"result"},
+      {label:"🌟 もっと自分らしくいたかった",value:"authentic",color:"#FFA726",next:"result"},
+    ]
+  },
+  {
+    id:5,
+    text:"その怒りの奥にあるものは？",
+    options:[
+      {label:"😤 不公平さへの憤り",value:"unfair",color:"#EF5350",next:"result"},
+      {label:"💔 傷つけられた気持ち",value:"hurt",color:"#EC407A",next:"result"},
+      {label:"🔒 自由を奪われた感覚",value:"trapped",color:"#FF7043",next:"result"},
+      {label:"🙅 自分の境界を侵された",value:"boundary",color:"#FFA726",next:"result"},
+    ]
+  },
+  {
+    id:6,
+    text:"その空虚感、いつ頃から感じていますか？",
+    options:[
+      {label:"🌙 最近突然やってきた",value:"recent",color:"#9575CD",next:"result"},
+      {label:"📅 ずっと昔から",value:"longtime",color:"#5C6BC0",next:"result"},
+      {label:"🔄 波のように繰り返す",value:"cycle",color:"#7986CB",next:"result"},
+      {label:"🤷 わからない、気づいたらそこにいた",value:"unknown",color:"#BA68C8",next:"result"},
+    ]
+  },
+  {
+    id:7,
+    text:"あなたが今、最も求めているものは？",
+    options:[
+      {label:"🌱 新しい自分への変容",value:"transform",color:"#66BB6A",next:"result"},
+      {label:"💫 より高い意識への覚醒",value:"awakening",color:"#FFD700",next:"result"},
+      {label:"❤️ 愛と繋がりの深化",value:"love",color:"#EC407A",next:"result"},
+      {label:"🎯 使命・魂の目的の発見",value:"purpose",color:"#42A5F5",next:"result"},
+    ]
+  },
+];
+
+const RESULTS={
+  tired_work:{hz:174,title:"大地の安定",msg:"あなたは今、深く疲れています。それはあなたが一生懸命に生きてきた証です。\n\n174Hzの周波数があなたの疲れた細胞に語りかけ、大地のエネルギーで根を張り直すお手伝いをします。",color:"#78909C",emoji:"🌑",affirmation:"私は安らぎを受け取る資格がある"},
+  tired_relation:{hz:639,title:"関係性の癒し",msg:"人との関係の中で消耗してきたあなた。\n\n639Hzは人と人の絆を調和させる周波数。境界線を保ちながら、本当の繋がりを取り戻しましょう。",color:"#66BB6A",emoji:"💚",affirmation:"私は健全な境界線を持つ権利がある"},
+  tired_burden:{hz:396,title:"重荷からの解放",msg:"長年の重荷を一人で背負ってきたあなたへ。\n\n396Hzはその古い重荷を溶かし、解放へと導く周波数です。もう一人で背負わなくていい。",color:"#FF5252",emoji:"🔴",affirmation:"過去の重荷を手放し、軽やかに歩いていい"},
+  tired_self:{hz:528,title:"自己愛の回復",msg:"自分への厳しさが疲れを生んでいます。\n\n528Hz、愛の周波数があなたの内なる批判者を優しく包み込みます。あなたはすでに十分です。",color:"#F9CA24",emoji:"🟡",affirmation:"私はありのままで十分に価値がある"},
+  anxious_future:{hz:396,title:"恐れからの解放",msg:"未来への恐れは、今この瞬間から遠ざかるサインです。\n\n396Hzが恐怖のエネルギーを根本から浄化し、今ここへと連れ戻します。",color:"#FF7043",emoji:"🔥",affirmation:"私は今この瞬間に安全でいられる"},
+  anxious_trauma:{hz:417,title:"トラウマの修復",msg:"過去の傷が今のあなたを縛っています。\n\n417Hzはその古い記憶のパターンを書き換え、新しい物語を始める力を与えます。",color:"#FF9F43",emoji:"🟠",affirmation:"過去は私を定義しない。今から新しく始められる"},
+  anxious_selfdenial:{hz:528,title:"自己信頼の再構築",msg:"あなたは自分を信じる力を持っています。\n\n528Hz、奇跡の周波数がDNAレベルから自己信頼を取り戻させます。",color:"#F9CA24",emoji:"✨",affirmation:"私は自分の内なる声を信じる"},
+  anxious_vague:{hz:741,title:"霧の中の灯台",msg:"正体不明の不安は、何かを手放すサインかもしれません。\n\n741Hzが感情の霧を浄化し、あなたの本質の声が聞こえるようにします。",color:"#22A6B3",emoji:"🔵",affirmation:"この不安は私を守ろうとしているメッセージ"},
+  sad_love:{hz:639,title:"愛の傷の癒し",msg:"愛されたかった。その気持ちはあなたの核心にある純粋な魂の叫びです。\n\n639Hzが心の傷に愛のエネルギーを注ぎ込みます。",color:"#EC407A",emoji:"💕",affirmation:"私は愛される価値がある"},
+  sad_recognition:{hz:528,title:"本来の輝きへ",msg:"認められたいという願いは、あなたの中に輝くものがあるから生まれます。\n\n528Hzがあなた本来の輝きを取り戻させます。",color:"#F9CA24",emoji:"⭐",affirmation:"私の存在そのものに価値がある"},
+  sad_understand:{hz:639,title:"深い繋がりへ",msg:"理解されたいという願いは、魂の深い繋がりへの渇望です。\n\n639Hzがコミュニケーションのチャンネルを開き、心の繋がりをもたらします。",color:"#42A5F5",emoji:"💙",affirmation:"私の気持ちは理解される価値がある"},
+  sad_authentic:{hz:741,title:"本当の自分へ",msg:"自分らしくあることは、魂の権利です。\n\n741Hzが自己表現のブロックを解放し、本当のあなたが輝けるようにします。",color:"#AB47BC",emoji:"🌸",affirmation:"私は本当の自分でいていい"},
+  angry_unfair:{hz:396,title:"正義の怒りを浄化",msg:"あなたの怒りは正当です。不公平さへの感覚は魂の正義感から来ています。\n\n396Hzがその感情を浄化し、建設的な力に変えます。",color:"#EF5350",emoji:"🔥",affirmation:"私の感情は正当であり、変化の力になれる"},
+  angry_hurt:{hz:528,title:"傷の癒しと許し",msg:"傷ついた心が怒りとなって現れています。\n\n528Hz、愛の周波数がその傷を優しく癒し、許しへの道を開きます。",color:"#EC407A",emoji:"💗",affirmation:"私は傷つけた人を許し、自由になれる"},
+  angry_trapped:{hz:741,title:"自由への解放",msg:"自由を求めるあなたの魂の叫びが怒りとなっています。\n\n741Hzが制限のエネルギーを断ち切り、真の自由への道を開きます。",color:"#FFA726",emoji:"🦋",affirmation:"私は自由に生きる権利がある"},
+  angry_boundary:{hz:396,title:"境界線の確立",msg:"あなたの境界線は神聖なものです。\n\n396Hzが自己防衛のエネルギーを整え、健全な境界線を確立します。",color:"#FF7043",emoji:"🛡️",affirmation:"私の境界線は尊重されるべきもの"},
+  empty_recent:{hz:528,title:"喪失からの再生",msg:"突然の空虚感は、何かが変わろうとしているサインかもしれません。\n\n528Hzが細胞レベルから再生を促し、新しい意味を見出す力をもたらします。",color:"#9575CD",emoji:"🌙",affirmation:"この空虚は次の充実への準備期間"},
+  empty_longtime:{hz:174,title:"魂の根を張る",msg:"長年の空虚感は、根を張る場所を探している魂のサインです。\n\n174Hzが最も深いところから安定と意味をもたらします。",color:"#5C6BC0",emoji:"🌳",affirmation:"私はこの地球に根を張る権利がある"},
+  empty_cycle:{hz:285,title:"パターンからの解放",msg:"繰り返す空虚感は、何かのパターンがあるかもしれません。\n\n285Hzが多次元的な視点から、そのサイクルを解放します。",color:"#7986CB",emoji:"🔮",affirmation:"私はこのサイクルから自由になれる"},
+  empty_unknown:{hz:963,title:"存在の意味への目覚め",msg:"気づいたらそこにいた空虚感。それは魂が更なる深みを求めているサインかもしれません。\n\n963Hzが宇宙意識と繋がり、存在の意味を照らします。",color:"#C44FD9",emoji:"✨",affirmation:"私の存在には深い意味がある"},
+  growth_transform:{hz:417,title:"変容の周波数",msg:"変わりたいというあなたの意志は、魂の成長の声です。\n\n417Hzが古いパターンを壊し、新しいあなたへの変容を加速させます。",color:"#66BB6A",emoji:"🦋",affirmation:"私は変化を歓迎し、新しい自分へ進化する"},
+  growth_awakening:{hz:963,title:"覚醒への道",msg:"より高い意識への渇望は、魂の本質的な方向性です。\n\n963Hz、最高次元の周波数があなたの覚醒を加速させます。",color:"#FFD700",emoji:"👑",affirmation:"私は今、新たな意識へと目覚めている"},
+  growth_love:{hz:639,title:"愛の深化",msg:"愛と繋がりを深めたいというあなたの願いは美しいものです。\n\n639Hzが心のチャンネルを開き、真の愛の流れを促進します。",color:"#EC407A",emoji:"❤️",affirmation:"私は愛を与え受け取ることができる"},
+  growth_purpose:{hz:852,title:"使命の覚醒",msg:"魂の目的を探しているあなたへ。\n\n852Hz、直感の周波数が内なる羅針盤を開き、あなたの使命への道を照らします。",color:"#4834D4",emoji:"🌟",affirmation:"私の魂には明確な使命がある"},
+};
+
+function Stars(){
+  return(
+    <div style={{position:"fixed",inset:0,pointerEvents:"none",zIndex:0}}>
+      {Array.from({length:60}).map((_,i)=>(
+        <div key={i} style={{position:"absolute",left:`${Math.random()*100}%`,top:`${Math.random()*100}%`,width:`${Math.random()*2+0.5}px`,height:`${Math.random()*2+0.5}px`,borderRadius:"50%",background:"white",opacity:Math.random()*0.8+0.1,animation:`twinkle ${Math.random()*5+2}s ease-in-out infinite`,animationDelay:`${Math.random()*6}s`}}/>
+      ))}
+    </div>
+  );
+}
+
+function App(){
+  const [screen,setScreen]=useState("welcome");
+  const [answers,setAnswers]=useState({});
+  const [currentQ,setCurrentQ]=useState(1);
+  const [result,setResult]=useState(null);
+  const [phase,setPhase]=useState("result");
+  const [isPlaying,setIsPlaying]=useState(false);
+  const [timer,setTimer]=useState(0);
+  const [duration,setDuration]=useState(10);
+  const [breathPhase,setBreathPhase]=useState("in");
+  const [particles,setParticles]=useState([]);
+  const [volume,setVolume]=useState(0.3);
+  const [msgIndex,setMsgIndex]=useState(0);
+
+  const audioCtxRef=useRef(null);
+  const oscillatorRef=useRef(null);
+  const gainRef=useRef(null);
+  const timerRef=useRef(null);
+  const breathRef=useRef(null);
+  const particleRef=useRef(null);
+
+  const stopAudio=useCallback(()=>{
+    if(oscillatorRef.current){
+      try{gainRef.current.gain.setTargetAtTime(0,audioCtxRef.current.currentTime,0.5);setTimeout(()=>{try{oscillatorRef.current?.stop()}catch{}},800)}catch{}
+      oscillatorRef.current=null;
+    }
+  },[]);
+
+  const startHealing=useCallback(()=>{
+    if(!result)return;
+    setPhase("healing");setIsPlaying(true);setTimer(0);
+    audioCtxRef.current=new(window.AudioContext||window.webkitAudioContext)();
+    const osc=audioCtxRef.current.createOscillator();
+    const gain=audioCtxRef.current.createGain();
+    osc.connect(gain);gain.connect(audioCtxRef.current.destination);
+    osc.type="sine";
+    osc.frequency.setValueAtTime(result.hz,audioCtxRef.current.currentTime);
+    gain.gain.setValueAtTime(0,audioCtxRef.current.currentTime);
+    gain.gain.linearRampToValueAtTime(volume,audioCtxRef.current.currentTime+2);
+    osc.start();oscillatorRef.current=osc;gainRef.current=gain;
+    const total=duration*60;
+    timerRef.current=setInterval(()=>{
+      setTimer(t=>{
+        if(t>=total-1){clearInterval(timerRef.current);stopAudio();setIsPlaying(false);setPhase("complete");return total;}
+        return t+1;
+      });
+    },1000);
+    let bp="in";
+    breathRef.current=setInterval(()=>{bp=bp==="in"?"hold":bp==="hold"?"out":"in";setBreathPhase(bp);},4000);
+    particleRef.current=setInterval(()=>{
+      setParticles(p=>[...p.slice(-25),{id:Date.now(),x:Math.random()*100,y:Math.random()*100,size:Math.random()*6+2,opacity:Math.random()*0.6+0.2,duration:Math.random()*4+2}]);
+    },250);
+  },[result,duration,volume,stopAudio]);
+
+  const stopHealing=useCallback(()=>{
+    clearInterval(timerRef.current);clearInterval(breathRef.current);clearInterval(particleRef.current);
+    stopAudio();setIsPlaying(false);setPhase("result");setTimer(0);setParticles([]);
+  },[stopAudio]);
+
+  useEffect(()=>()=>{
+    clearInterval(timerRef.current);clearInterval(breathRef.current);clearInterval(particleRef.current);stopAudio();
+  },[stopAudio]);
+
+  const handleAnswer=useCallback((option)=>{
+    const newAnswers={...answers,[currentQ]:option.value};
+    setAnswers(newAnswers);
+    if(option.next==="result"){
+      const key=`${newAnswers[1]}_${option.value}`;
+      const r=RESULTS[key]||RESULTS[`${newAnswers[1]}_${Object.keys(RESULTS).find(k=>k.startsWith(newAnswers[1]+'_'))?.split('_')[1]}`];
+      if(r){setResult(r);setScreen("result");setPhase("result");}
+    } else {
+      setCurrentQ(option.next);
+    }
+  },[answers,currentQ]);
+
+  const reset=()=>{setScreen("welcome");setAnswers({});setCurrentQ(1);setResult(null);setPhase("result");setIsPlaying(false);setTimer(0);setParticles([]);stopAudio();};
+
+  const formatTime=s=>`${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+  const progress=timer/(duration*60);
+  const q=QUESTIONS.find(q=>q.id===currentQ);
+
+  return(
+    <div style={{minHeight:"100vh",background:"radial-gradient(ellipse at 30% 20%,#12002e 0%,#040010 50%,#070018 100%)",position:"relative",overflow:"hidden"}}>
+      <Stars/>
+
+      {/* Particles */}
+      {phase==="healing"&&particles.map(p=>(
+        <div key={p.id} style={{position:"fixed",left:`${p.x}%`,top:`${p.y}%`,width:`${p.size}px`,height:`${p.size}px`,borderRadius:"50%",background:result?.color||"#C44FD9",opacity:p.opacity,filter:"blur(1px)",animation:`float ${p.duration}s ease-out forwards`,pointerEvents:"none",zIndex:1,boxShadow:`0 0 ${p.size*3}px ${result?.color||"#C44FD9"}`}}/>
+      ))}
+
+      <div style={{position:"relative",zIndex:2,maxWidth:680,margin:"0 auto",padding:"28px 18px 80px"}}>
+
+        {/* WELCOME */}
+        {screen==="welcome"&&(
+          <div style={{textAlign:"center",animation:"fadeIn 1.2s ease",paddingTop:40}}>
+            <div style={{fontSize:56,marginBottom:20,animation:"pulse 3s ease-in-out infinite"}}>🔮</div>
+            <div style={{fontSize:11,letterSpacing:6,color:"#a78bfa",marginBottom:12,textTransform:"uppercase"}}>✦ Soul Counseling ✦</div>
+            <h1 style={{fontSize:"clamp(26px,6vw,44px)",fontWeight:300,marginBottom:16,background:"linear-gradient(135deg,#e8d5ff 0%,#c084fc 40%,#f0abfc 70%,#e8d5ff 100%)",backgroundSize:"200%",WebkitBackgroundClip:"text",WebkitTextFillColor:"transparent",animation:"shimmer 4s linear infinite",lineHeight:1.3}}>
+              魂のカウンセリング
+            </h1>
+            <p style={{color:"#9575cd",fontSize:14,lineHeight:1.9,marginBottom:10}}>
+              あなたの心の状態に寄り添い<br/>
+              最適な波動ヒーリングへと導きます
+            </p>
+            <p style={{color:"#6d4c9a",fontSize:12,lineHeight:1.8,marginBottom:40}}>
+              いくつかの質問に答えるだけで<br/>
+              あなたの魂が今必要としている周波数が見つかります
+            </p>
+            <div style={{background:"rgba(196,79,217,0.08)",border:"1px solid rgba(196,79,217,0.25)",borderRadius:18,padding:"20px 24px",marginBottom:40,textAlign:"left"}}>
+              <div style={{fontSize:11,letterSpacing:3,color:"#a78bfa",marginBottom:14,textTransform:"uppercase"}}>このアプリでできること</div>
+              {["💜 心の状態を優しく確認","🎵 あなたに最適な周波数を選定","✨ 波動ヒーリングセッションを体験","🌟 アファメーションで意識を変容"].map((t,i)=>(
+                <div key={i} style={{padding:"8px 0",borderBottom:i<3?"1px solid rgba(196,79,217,0.1)":"none",color:"#c084fc",fontSize:13}}>{t}</div>
+              ))}
+            </div>
+            <button onClick={()=>setScreen("counseling")} style={{padding:"20px 50px",borderRadius:50,border:"1px solid rgba(196,79,217,0.5)",background:"linear-gradient(135deg,rgba(196,79,217,0.3),rgba(132,57,194,0.2))",color:"#e8d5ff",cursor:"pointer",fontSize:16,letterSpacing:3,fontFamily:"'Georgia',serif",animation:"glow 2s ease-in-out infinite"}}>
+              ✦ セッションを始める ✦
+            </button>
+          </div>
+        )}
+
+        {/* COUNSELING */}
+        {screen==="counseling"&&q&&(
+          <div style={{animation:"fadeIn 0.7s ease"}}>
+            {/* Progress */}
+            <div style={{marginBottom:28,textAlign:"center"}}>
+              <div style={{fontSize:11,color:"#6d4c9a",letterSpacing:3,marginBottom:10,textTransform:"uppercase"}}>
+                Question {QUESTIONS.findIndex(qq=>qq.id===currentQ)+1} / {QUESTIONS.length}
+              </div>
+              <div style={{width:"100%",height:2,background:"rgba(255,255,255,0.08)",borderRadius:2}}>
+                <div style={{height:"100%",width:`${((QUESTIONS.findIndex(qq=>qq.id===currentQ)+1)/QUESTIONS.length)*100}%`,background:"linear-gradient(90deg,#c084fc,#f0abfc)",borderRadius:2,transition:"width 0.5s ease"}}/>
+              </div>
+            </div>
+
+            {/* Crystal ball decoration */}
+            <div style={{textAlign:"center",marginBottom:24}}>
+              <div style={{width:80,height:80,margin:"0 auto",borderRadius:"50%",background:"radial-gradient(circle at 35% 30%,rgba(196,79,217,0.6),rgba(80,0,120,0.3))",border:"1px solid rgba(196,79,217,0.4)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:32,animation:"pulse 3s ease-in-out infinite",boxShadow:"0 0 30px rgba(196,79,217,0.3)"}}>
+                🔮
+              </div>
+            </div>
+
+            {/* Question */}
+            <div style={{background:"rgba(255,255,255,0.03)",border:"1px solid rgba(196,79,217,0.2)",borderRadius:20,padding:"24px 20px",marginBottom:20,textAlign:"center"}}>
+              <p style={{fontSize:"clamp(16px,4vw,20px)",lineHeight:1.7,color:"#e8d5ff",fontWeight:300,letterSpacing:0.5}}>
+                {q.text}
+              </p>
+            </div>
+
+            {/* Options */}
+            <div style={{display:"grid",gap:10}}>
+              {q.options.map((opt,i)=>(
+                <button key={i} onClick={()=>handleAnswer(opt)} style={{padding:"16px 20px",borderRadius:14,border:`1px solid ${opt.color}40`,background:`linear-gradient(135deg,${opt.color}12,transparent)`,color:"#e8d5ff",cursor:"pointer",fontSize:14,fontFamily:"'Georgia',serif",textAlign:"left",transition:"all 0.25s",animation:`fadeIn ${0.3+i*0.08}s ease`}}
+                  onMouseEnter={e=>{e.currentTarget.style.border=`1px solid ${opt.color}80`;e.currentTarget.style.background=`linear-gradient(135deg,${opt.color}25,${opt.color}08)`;e.currentTarget.style.transform="translateX(4px)";}}
+                  onMouseLeave={e=>{e.currentTarget.style.border=`1px solid ${opt.color}40`;e.currentTarget.style.background=`linear-gradient(135deg,${opt.color}12,transparent)`;e.currentTarget.style.transform="translateX(0)";}}>
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* RESULT */}
+        {screen==="result"&&result&&(
+          <div style={{animation:"fadeIn 0.8s ease"}}>
+
+            {phase==="result"&&(
+              <>
+                <div style={{textAlign:"center",marginBottom:24}}>
+                  <div style={{fontSize:11,letterSpacing:5,color:"#a78bfa",marginBottom:12,textTransform:"uppercase"}}>✦ あなたへの処方 ✦</div>
+                  <div style={{width:100,height:100,margin:"0 auto 16px",borderRadius:"50%",background:`radial-gradient(circle at 35% 30%,${result.color}80,${result.color}20)`,border:`2px solid ${result.color}60`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:44,animation:"pulse 2.5s ease-in-out infinite",boxShadow:`0 0 40px ${result.color}40`}}>
+                    {result.emoji}
+                  </div>
+                  <h2 style={{fontSize:24,fontWeight:300,color:result.color,marginBottom:4}}>{result.title}</h2>
+                  <div style={{fontSize:16,color:"#c084fc",marginBottom:20}}>{result.hz} Hz</div>
+                </div>
+
+                {/* Message */}
+                <div style={{background:`linear-gradient(135deg,${result.color}10,transparent)`,border:`1px solid ${result.color}30`,borderRadius:18,padding:"22px 20px",marginBottom:18}}>
+                  <div style={{fontSize:11,letterSpacing:3,color:result.color,marginBottom:14,textTransform:"uppercase"}}>魂へのメッセージ</div>
+                  <p style={{fontSize:14,lineHeight:1.9,color:"#d0b8ff",whiteSpace:"pre-line"}}>{result.msg}</p>
+                </div>
+
+                {/* Affirmation */}
+                <div style={{background:"rgba(255,215,0,0.06)",border:"1px solid rgba(255,215,0,0.2)",borderRadius:14,padding:"16px 20px",marginBottom:20,textAlign:"center"}}>
+                  <div style={{fontSize:10,letterSpacing:4,color:"#FFD700",marginBottom:10,textTransform:"uppercase"}}>✦ アファメーション ✦</div>
+                  <p style={{fontSize:15,color:"#FFD700",fontStyle:"italic",lineHeight:1.6}}>「{result.affirmation}」</p>
+                </div>
+
+                {/* Duration */}
+                <div style={{background:"rgba(255,255,255,0.03)",border:"1px solid rgba(196,79,217,0.2)",borderRadius:14,padding:"16px 20px",marginBottom:16}}>
+                  <div style={{fontSize:10,letterSpacing:3,color:"#a78bfa",marginBottom:12,textTransform:"uppercase"}}>セッション時間</div>
+                  <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                    {[5,10,15,20,30].map(d=>(
+                      <button key={d} onClick={()=>setDuration(d)} style={{padding:"8px 16px",borderRadius:20,border:`1px solid ${duration===d?"rgba(196,79,217,0.6)":"rgba(255,255,255,0.1)"}`,background:duration===d?"rgba(196,79,217,0.2)":"transparent",color:duration===d?"#e8d5ff":"#7c5cbf",cursor:"pointer",fontSize:12,fontFamily:"'Georgia',serif",transition:"all 0.2s"}}>
+                        {d}分
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{marginTop:12}}>
+                    <div style={{fontSize:10,color:"#6d4c9a",marginBottom:6}}>音量</div>
+                    <input type="range" min={0} max={1} step={0.05} value={volume} onChange={e=>setVolume(parseFloat(e.target.value))} style={{width:"100%",accentColor:"#c084fc"}}/>
+                  </div>
+                </div>
+
+                <button onClick={startHealing} style={{width:"100%",padding:"20px",borderRadius:16,border:`1px solid ${result.color}60`,background:`linear-gradient(135deg,${result.color}50,${result.color}25)`,color:"#fff",cursor:"pointer",fontSize:16,letterSpacing:3,fontFamily:"'Georgia',serif",animation:"glow 2s ease-in-out infinite",marginBottom:12}}>
+                  ✦ ヒーリングを始める ✦
+                </button>
+                <button onClick={reset} style={{width:"100%",padding:"12px",borderRadius:12,border:"1px solid rgba(255,255,255,0.1)",background:"transparent",color:"#7c5cbf",cursor:"pointer",fontSize:13,fontFamily:"'Georgia',serif"}}>
+                  最初からやり直す
+                </button>
+              </>
+            )}
+
+            {phase==="healing"&&(
+              <div style={{textAlign:"center",animation:"fadeIn 0.8s ease"}}>
+                <div style={{fontSize:11,letterSpacing:5,color:"#a78bfa",marginBottom:20,textTransform:"uppercase"}}>✦ ヒーリング中 ✦</div>
+
+                {/* Orb */}
+                <div style={{position:"relative",margin:"0 auto 28px",width:240,height:240}}>
+                  {[1,2,3].map(i=>(
+                    <div key={i} style={{position:"absolute",inset:`${(i-1)*18}px`,borderRadius:"50%",border:`1px solid ${result.color}${Math.floor((1/i)*50).toString(16).padStart(2,"0")}`,animation:`rotate ${3+i*2}s linear infinite ${i%2?"":"reverse"}`}}/>
+                  ))}
+                  <div style={{position:"absolute",inset:28,borderRadius:"50%",background:`radial-gradient(circle at 35% 30%,${result.color}90,${result.color}20 60%,transparent)`,boxShadow:`0 0 60px ${result.color}60`,animation:breathPhase==="in"?"breathIn 4s ease forwards":breathPhase==="out"?"breathOut 4s ease forwards":"pulse 1s ease-in-out infinite"}}/>
+                  <div style={{position:"absolute",inset:0,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
+                    <div style={{fontSize:28,fontWeight:700,color:result.color,textShadow:`0 0 20px ${result.color}`}}>{result.hz} Hz</div>
+                    <div style={{fontSize:12,color:"#c084fc",marginTop:6}}>{breathPhase==="in"?"深く吸う":breathPhase==="hold"?"そのまま保つ":"ゆっくり吐く"}</div>
+                  </div>
+                </div>
+
+                {/* Affirmation during healing */}
+                <div style={{background:"rgba(255,215,0,0.06)",border:"1px solid rgba(255,215,0,0.15)",borderRadius:12,padding:"14px 20px",marginBottom:20}}>
+                  <p style={{fontSize:13,color:"#FFD700",fontStyle:"italic"}}>「{result.affirmation}」</p>
+                </div>
+
+                <div style={{background:"rgba(255,255,255,0.04)",border:"1px solid rgba(196,79,217,0.2)",borderRadius:14,padding:"16px 28px",marginBottom:20,display:"inline-block"}}>
+                  <div style={{fontSize:38,fontWeight:300,letterSpacing:4,color:"#e8d5ff"}}>{formatTime(timer)}</div>
+                  <div style={{marginTop:10,width:180,height:3,background:"rgba(255,255,255,0.1)",borderRadius:2,overflow:"hidden"}}>
+                    <div style={{height:"100%",width:`${progress*100}%`,background:`linear-gradient(90deg,${result.color},#f0abfc)`,borderRadius:2,transition:"width 1s linear"}}/>
+                  </div>
+                </div>
+
+                <br/>
+                <button onClick={stopHealing} style={{padding:"12px 32px",border:"1px solid rgba(255,255,255,0.15)",borderRadius:30,background:"rgba(255,255,255,0.05)",color:"#a78bfa",cursor:"pointer",fontSize:13,letterSpacing:2,fontFamily:"'Georgia',serif"}}>✦ 終了する</button>
+              </div>
+            )}
+
+            {phase==="complete"&&(
+              <div style={{textAlign:"center",animation:"fadeIn 1s ease",paddingTop:20}}>
+                <div style={{fontSize:60,marginBottom:20}}>✨</div>
+                <h2 style={{fontSize:26,fontWeight:300,color:"#e8d5ff",marginBottom:12}}>ヒーリング完了</h2>
+                <p style={{color:result.color,fontSize:15,marginBottom:8}}>{result.hz} Hz • {duration}分間</p>
+                <div style={{background:`${result.color}10`,border:`1px solid ${result.color}30`,borderRadius:16,padding:24,marginBottom:20,maxWidth:360,margin:"0 auto 24px"}}>
+                  <p style={{fontSize:14,lineHeight:1.9,color:"#d0b8ff",fontStyle:"italic"}}>
+                    あなたの波動は整いました。<br/>
+                    この静けさと共に在り続けてください。<br/>
+                    あなたの魂は今、輝いています。
+                  </p>
+                </div>
+                <div style={{background:"rgba(255,215,0,0.06)",border:"1px solid rgba(255,215,0,0.2)",borderRadius:12,padding:"16px 20px",marginBottom:28,textAlign:"center"}}>
+                  <p style={{fontSize:14,color:"#FFD700",fontStyle:"italic"}}>「{result.affirmation}」</p>
+                </div>
+                <div style={{display:"flex",gap:12,justifyContent:"center",flexWrap:"wrap"}}>
+                  <button onClick={()=>setPhase("result")} style={{padding:"14px 28px",borderRadius:30,border:`1px solid ${result.color}50`,background:`${result.color}15`,color:"#e8d5ff",cursor:"pointer",fontSize:14,letterSpacing:2,fontFamily:"'Georgia',serif"}}>
+                    ✦ もう一度
+                  </button>
+                  <button onClick={reset} style={{padding:"14px 28px",borderRadius:30,border:"1px solid rgba(196,79,217,0.4)",background:"rgba(196,79,217,0.1)",color:"#e8d5ff",cursor:"pointer",fontSize:14,letterSpacing:2,fontFamily:"'Georgia',serif",animation:"glow 2s ease-in-out infinite"}}>
+                    ✦ 新しいセッション
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
